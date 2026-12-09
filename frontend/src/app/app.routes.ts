@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { turnoGuard } from './core/caja/turno.guard';
 
 import {
   cambioClaveGuard,
@@ -75,7 +76,19 @@ export const routes: Routes = [
         loadComponent: ()=>
           import('./features/productos/productos/productos')
         .then(m => m.Productos)
-      }
+      },
+      //cuadre de inventario
+      { path: 'cuadre', canActivate: [turnoGuard],
+       loadComponent: () => 
+        import('./features/inventario/cuadre-inventario/cuadre-inventario').then(m => m.CuadreInventario) 
+      },
+      {
+        path: 'compras',
+        canActivate: [turnoGuard],
+        loadComponent: () =>
+          import('./features/compras/compras/compras')
+            .then(m => m.Compras)
+      },
       
     ]
   },
@@ -91,5 +104,5 @@ export const routes: Routes = [
   {
     path: '**',
     redirectTo: 'caja'
-  },
+  }
 ];

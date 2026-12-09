@@ -1,0 +1,401 @@
+<section class="inventario-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+    <div>
+      <span class="breadcrumb">Inventario / Cuadre</span>
+
+      <h1>Cuadre de inventario</h1>
+
+      <p>
+        Verifica las existencias físicas y controla
+        las diferencias de tus productos.
+      </p>
+    </div>
+
+    <div class="turno-badge">
+      <span class="status-dot"></span>
+      Caja abierta
+    </div>
+  </header>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+      <span>Total de productos</span>
+      <strong>{{ totalProductos }}</strong>
+      <small>Productos registrados</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Productos verificados</span>
+      <strong class="text-green">
+        {{ productosContados }}
+      </strong>
+      <small>Conteos realizados</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Pendientes</span>
+      <strong class="text-orange">
+        {{ productosPendientes }}
+      </strong>
+      <small>Por verificar</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Con diferencias</span>
+      <strong class="text-red">
+        {{ productosConDiferencias }}
+      </strong>
+      <small>Requieren revisión</small>
+    </article>
+
+  </div>
+
+  <!-- Progreso -->
+  <section class="progress-card">
+
+    <div class="progress-header">
+      <div>
+        <h3>Progreso del cuadre</h3>
+        <p>
+          {{ productosContados }} de
+          {{ totalProductos }} productos verificados
+        </p>
+      </div>
+
+      <strong>{{ progreso }}%</strong>
+    </div>
+
+    <div class="progress-track">
+      <div
+        class="progress-fill"
+        [style.width.%]="progreso">
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Inventario -->
+  <section class="inventory-card">
+
+    <div class="inventory-header">
+      <div>
+        <h2>Inventario de productos</h2>
+        <p>Ingresa las cantidades físicas disponibles.</p>
+      </div>
+    </div>
+
+    <!-- Buscador y filtros -->
+    <div class="toolbar">
+
+      <div class="search-box">
+
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-4-4"></path>
+
+        </svg>
+
+        <input
+          type="text"
+          placeholder="Buscar producto..."
+          [(ngModel)]="busqueda">
+
+      </div>
+
+      <select [(ngModel)]="filtro">
+        <option value="todos">Todos los productos</option>
+        <option value="pendientes">Pendientes</option>
+        <option value="correctos">Correctos</option>
+        <option value="diferencias">Con diferencias</option>
+      </select>
+
+    </div>
+
+    <!-- Tabla escritorio -->
+    <div class="desktop-table">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Inicial</th>
+            <th>Compras</th>
+            <th>Ventas</th>
+            <th>Stock esperado</th>
+            <th>Conteo físico</th>
+            <th>Diferencia</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (producto of productosFiltrados; track producto.id) {
+
+            <tr>
+
+              <td>
+                <div class="product-info">
+                  <strong>{{ producto.nombre }}</strong>
+                  <small>{{ producto.categoria }}</small>
+                </div>
+              </td>
+
+              <td>{{ producto.inicial }}</td>
+
+              <td class="text-green">
+                +{{ producto.compras }}
+              </td>
+
+              <td>{{ producto.ventas }}</td>
+
+              <td>
+                <strong class="expected-stock">
+                  {{ stockEsperado(producto) }}
+                </strong>
+              </td>
+
+              <td>
+                <input
+                  class="count-input"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="0"
+                  [attr.aria-label]="'Conteo de ' + producto.nombre"
+                  [(ngModel)]="producto.conteo"
+                  (ngModelChange)="actualizarConteo()"
+                  [class.invalid]="
+                    producto.conteo !== null &&
+                    !conteoValido(producto)
+                  ">
+              </td>
+
+              <td>
+
+                @if (diferencia(producto) === null) {
+                  <span class="text-muted">—</span>
+                } @else {
+                  <strong
+                    [class.text-green]="diferencia(producto) === 0"
+                    [class.text-red]="diferencia(producto)! < 0"
+                    [class.text-orange]="diferencia(producto)! > 0">
+
+                    {{ diferencia(producto)! > 0 ? '+' : '' }}
+                    {{ diferencia(producto) }}
+
+                  </strong>
+                }
+
+              </td>
+
+              <td>
+
+                @if (!conteoValido(producto)) {
+                  <span class="badge pending">Pendiente</span>
+                } @else if (diferencia(producto) === 0) {
+                  <span class="badge success">Correcto</span>
+                } @else if (diferencia(producto)! < 0) {
+                  <span class="badge danger">Faltante</span>
+                } @else {
+                  <span class="badge warning">Sobrante</span>
+                }
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- Tarjetas para celulares -->
+    <div class="mobile-products">
+
+      @for (producto of productosFiltrados; track producto.id) {
+
+        <article class="mobile-product">
+
+          <div class="mobile-product-header">
+
+            <div class="product-info">
+              <strong>{{ producto.nombre }}</strong>
+              <small>{{ producto.categoria }}</small>
+            </div>
+
+            @if (!conteoValido(producto)) {
+              <span class="badge pending">Pendiente</span>
+            } @else if (diferencia(producto) === 0) {
+              <span class="badge success">Correcto</span>
+            } @else if (diferencia(producto)! < 0) {
+              <span class="badge danger">Faltante</span>
+            } @else {
+              <span class="badge warning">Sobrante</span>
+            }
+
+          </div>
+
+          <div class="mobile-movements">
+
+            <div>
+              <span>Inicial</span>
+              <strong>{{ producto.inicial }}</strong>
+            </div>
+
+            <div>
+              <span>Compras</span>
+              <strong class="text-green">
+                +{{ producto.compras }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Ventas</span>
+              <strong>{{ producto.ventas }}</strong>
+            </div>
+
+          </div>
+
+          <div class="mobile-count">
+
+            <div>
+              <span>Stock esperado</span>
+              <strong>{{ stockEsperado(producto) }}</strong>
+            </div>
+
+            <div>
+              <label [for]="'conteo-' + producto.id">
+                Conteo físico
+              </label>
+
+              <input
+                [id]="'conteo-' + producto.id"
+                class="count-input"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="0"
+                [(ngModel)]="producto.conteo"
+                (ngModelChange)="actualizarConteo()"
+                [class.invalid]="
+                  producto.conteo !== null &&
+                  !conteoValido(producto)
+                ">
+            </div>
+
+          </div>
+
+          @if (diferencia(producto) !== null) {
+
+            <div
+              class="mobile-difference"
+              [class.text-green]="diferencia(producto) === 0"
+              [class.text-red]="diferencia(producto)! < 0"
+              [class.text-orange]="diferencia(producto)! > 0">
+
+              Diferencia:
+              {{ diferencia(producto)! > 0 ? '+' : '' }}
+              {{ diferencia(producto) }} unidades
+
+            </div>
+
+          }
+
+        </article>
+
+      }
+
+    </div>
+
+    @if (cargando()) {
+      <div class="empty-state">
+        <h3>Cargando inventario...</h3>
+      </div>
+    } @else if (productosFiltrados.length === 0) {
+      <div class="empty-state">
+        <h3>No se encontraron productos</h3>
+        <p>Intenta cambiar la búsqueda o los filtros.</p>
+      </div>
+    }
+
+  </section>
+
+  <!-- Advertencia -->
+  @if (productosConDiferencias > 0) {
+
+    <div class="alert-warning">
+
+      <strong>Diferencias encontradas</strong>
+
+      <p>
+        Hay {{ productosConDiferencias }} producto(s)
+        con diferencias de inventario. Verifica las
+        cantidades antes de finalizar.
+      </p>
+
+    </div>
+
+  }
+
+  @if (mensaje()) {
+    <div class="alert-success" role="status">
+      {{ mensaje() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert-warning" role="alert">
+      <strong>Algo salió mal</strong>
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  <!-- Acciones -->
+  <footer class="page-actions">
+
+    <div class="action-info">
+      <strong>
+        {{ productosContados }} de
+        {{ totalProductos }} productos verificados
+      </strong>
+
+      <span>Completa todos los conteos para finalizar.</span>
+    </div>
+
+    <div class="action-buttons">
+
+      <button
+        class="btn-secondary"
+        [disabled]="guardando()"
+        (click)="limpiarConteo()">
+        Limpiar conteo
+      </button>
+
+      <button
+        class="btn-primary"
+        [disabled]="productosPendientes > 0 || guardando() || cargando()"
+        (click)="finalizarCuadre()">
+        {{ guardando() ? 'Guardando...' : 'Finalizar cuadre' }}
+      </button>
+
+    </div>
+
+  </footer>
+
+</section> 
