@@ -146,7 +146,7 @@
 
         <!-- EMPLEADOS - solo admin -->
         @if (esAdmin()) {
-          <div class="nav-item nav-pending">
+          <a routerLink="/caja/empleados" routerLinkActive="active" (click)="cerrarMenu()">
             <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" stroke-width="2"
@@ -158,7 +158,7 @@
               </svg>
             </span>
             <span>Empleados</span>
-          </div>
+          </a>
         }
 
         <!-- CIERRE DE CAJA -->

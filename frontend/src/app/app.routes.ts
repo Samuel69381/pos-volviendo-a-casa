@@ -110,6 +110,13 @@ export const routes: Routes = [
           import('./features/torneos/torneos')
         .then(m => m.Torneos)
       },
+      {
+        path: 'empleados',
+        canActivate: [turnoGuard],
+        loadComponent: ()=>
+          import('./features/empleados/empleados')
+        .then(m => m.Empleados)
+      },
     ]
   },
 

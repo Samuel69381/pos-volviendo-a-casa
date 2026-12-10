@@ -1,1 +1,1018 @@
-<p>empleados works!</p>
+<section class="empleados-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+
+    <div>
+
+      <span class="breadcrumb">
+        Administración / Empleados
+      </span>
+
+      <h1>Empleados</h1>
+
+      <p>
+        Gestiona los usuarios, roles y accesos
+        al punto de venta.
+      </p>
+
+    </div>
+
+    <button
+      class="btn-primary"
+      (click)="abrirNuevoEmpleado()">
+
+      <svg width="20" height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8">
+
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+        <path d="M19 8v6M16 11h6"/>
+
+      </svg>
+
+      Nuevo empleado
+
+    </button>
+
+  </header>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <circle cx="9" cy="7" r="3"/>
+          <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
+          <path d="M16 4a3 3 0 0 1 0 6"/>
+          <path d="M21 21v-3a6 6 0 0 0-4-5.6"/>
+
+        </svg>
+
+      </div>
+
+      <span>Total empleados</span>
+      <strong>{{ totalEmpleados }}</strong>
+      <small>Usuarios registrados</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+          <path d="m16 12 2 2 4-4"/>
+
+        </svg>
+
+      </div>
+
+      <span>Empleados activos</span>
+
+      <strong class="text-green">
+        {{ empleadosActivos }}
+      </strong>
+
+      <small>Con acceso al sistema</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="3" y="5" width="18"
+            height="15" rx="3"/>
+
+          <path d="M16 11h5v5h-5a2.5 2.5
+            0 0 1 0-5z"/>
+
+        </svg>
+
+      </div>
+
+      <span>Cajeros</span>
+      <strong>{{ totalCajeros }}</strong>
+      <small>Personal de caja</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <path d="M3 3v6a3 3 0 0 0 6 0V3"/>
+          <path d="M6 3v18"/>
+          <path d="M18 3c-3 0-5 3-5 7v3h5"/>
+          <path d="M18 3v18"/>
+
+        </svg>
+
+      </div>
+
+      <span>Meseros</span>
+      <strong>{{ totalMeseros }}</strong>
+      <small>Personal de atención</small>
+
+    </article>
+
+  </div>
+
+  <!-- Mensaje -->
+  @if (mensaje()) {
+
+    <div class="success-message" role="status">
+      {{ mensaje() }}
+    </div>
+
+  }
+
+  @if (error() && !modal) {
+
+    <div class="error-message" role="alert">
+      {{ error() }}
+    </div>
+
+  }
+
+  <!-- Listado -->
+  <section class="card">
+
+    <div class="section-header">
+
+      <div>
+        <h2>Listado de empleados</h2>
+
+        <p>
+          Consulta y administra los usuarios registrados.
+        </p>
+      </div>
+
+      <span class="total-label">
+        {{ totalEmpleados }} empleados
+      </span>
+
+    </div>
+
+    <!-- Filtros -->
+    <div class="toolbar">
+
+      <div class="search-box">
+
+        <svg width="20" height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-4-4"/>
+
+        </svg>
+
+        <input
+          type="text"
+          aria-label="Buscar empleados"
+          placeholder="Buscar por nombre o usuario..."
+          [(ngModel)]="busqueda">
+
+      </div>
+
+      <select
+        aria-label="Filtrar por rol"
+        [(ngModel)]="filtroRol">
+
+        <option value="todos">
+          Todos los roles
+        </option>
+
+        @for (rol of roles; track rol) {
+
+          <option [value]="rol">
+            {{ rol }}
+          </option>
+
+        }
+
+      </select>
+
+      <select
+        aria-label="Filtrar por estado"
+        [(ngModel)]="filtroEstado">
+
+        <option value="todos">
+          Todos los estados
+        </option>
+
+        <option value="activo">
+          Activos
+        </option>
+
+        <option value="inactivo">
+          Inactivos
+        </option>
+
+      </select>
+
+      <button
+        class="btn-secondary"
+        (click)="limpiarFiltros()">
+
+        Limpiar
+
+      </button>
+
+    </div>
+
+    <!-- Tabla responsive -->
+    <div class="table-container">
+
+      <table class="employees-table">
+
+        <thead>
+
+          <tr>
+            <th>Empleado</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Fecha de registro</th>
+            <th>Acciones</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (
+            empleado of empleadosFiltrados;
+            track empleado.id
+          ) {
+
+            <tr>
+
+              <td class="employee-cell">
+
+                <div class="employee-info">
+
+                  <div
+                    class="avatar"
+                    [class.inactive]="!empleado.activo">
+
+                    {{ obtenerIniciales(empleado.nombre) }}
+
+                  </div>
+
+                  <div class="employee-name">
+
+                    <strong>{{ empleado.nombre }}</strong>
+
+                    <small>
+                      {{ empleado.celular || 'Sin celular' }}
+                    </small>
+
+                  </div>
+
+                </div>
+
+              </td>
+
+              <td data-label="Usuario">
+
+                <span class="username">
+                  @{{ empleado.usuario }}
+                </span>
+
+              </td>
+
+              <td data-label="Rol">
+
+                <span
+                  class="role-badge"
+                  [class.admin]="
+                    empleado.rol === 'Administrador'
+                  "
+                  [class.cashier]="
+                    empleado.rol === 'Cajero'
+                  "
+                  [class.waiter]="
+                    empleado.rol === 'Mesero'
+                  ">
+
+                  {{ empleado.rol }}
+
+                </span>
+
+              </td>
+
+              <td data-label="Estado">
+
+                <span
+                  class="status-badge"
+                  [class.active]="empleado.activo"
+                  [class.inactive]="!empleado.activo">
+
+                  <span class="status-dot"></span>
+
+                  {{ empleado.activo
+                    ? 'Activo'
+                    : 'Inactivo' }}
+
+                </span>
+
+                @if (empleado.requiereCambioClave) {
+
+                  <small class="password-pending">
+                    Cambio de clave pendiente
+                  </small>
+
+                }
+
+              </td>
+
+              <td data-label="Fecha de registro">
+
+                {{ empleado.fechaRegistro | date:'dd/MM/yyyy' }}
+
+              </td>
+
+              <td class="actions-cell">
+
+                @if (puedeGestionar(empleado)) {
+
+                  <div class="actions">
+
+                    <!-- Editar -->
+                    <button
+                      class="icon-button"
+                      title="Editar empleado"
+                      aria-label="Editar empleado"
+                      (click)="abrirEditarEmpleado(empleado)">
+
+                      <svg width="18" height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8">
+
+                        <path d="m15 5 4 4"/>
+                        <path d="m4 16-1 5 5-1L21 7
+                          a2.8 2.8 0 0 0-4-4z"/>
+
+                      </svg>
+
+                    </button>
+
+                    <!-- Restablecer contraseña -->
+                    <button
+                      class="icon-button key-button"
+                      title="Restablecer contraseña"
+                      aria-label="Restablecer contraseña"
+                      (click)="abrirRestablecerClave(empleado)">
+
+                      <svg width="18" height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8">
+
+                        <circle cx="8" cy="8" r="5"/>
+                        <path d="m12 12 9 9"/>
+                        <path d="m16 16 3-3"/>
+                        <path d="m19 19 3-3"/>
+
+                      </svg>
+
+                    </button>
+
+                    <!-- Activar o desactivar -->
+                    <button
+                      class="icon-button"
+                      [class.danger-button]="empleado.activo"
+                      [class.activate-button]="!empleado.activo"
+                      [title]="empleado.activo
+                        ? 'Desactivar empleado'
+                        : 'Activar empleado'"
+                      [attr.aria-label]="empleado.activo
+                        ? 'Desactivar empleado'
+                        : 'Activar empleado'"
+                      (click)="abrirCambiarEstado(empleado)">
+
+                      <svg width="18" height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8">
+
+                        <path d="M12 2v10"/>
+                        <path d="M6 5a9 9 0 1 0 12 0"/>
+
+                      </svg>
+
+                    </button>
+
+                  </div>
+
+                } @else {
+
+                  <span class="protected-label">
+                    Cuenta protegida
+                  </span>
+
+                }
+
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+
+              <td colspan="6">
+
+                <div class="empty-state">
+
+                  @if (cargando()) {
+
+                    <h3>Cargando empleados...</h3>
+
+                  } @else {
+
+                  <h3>No se encontraron empleados</h3>
+
+                  <p>
+                    Modifica los filtros o registra
+                    un nuevo empleado.
+                  </p>
+
+                  <button
+                    class="btn-secondary"
+                    (click)="limpiarFiltros()">
+
+                    Limpiar filtros
+
+                  </button>
+
+                  }
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <footer class="table-footer">
+
+      Mostrando {{ empleadosFiltrados.length }}
+      de {{ totalEmpleados }} empleados.
+
+    </footer>
+
+  </section>
+
+  <!-- Información de seguridad -->
+  <section class="security-note">
+
+    <svg width="24" height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8">
+
+      <path d="M12 3l8 3v6c0 5-8 9-8 9
+        s-8-4-8-9V6z"/>
+
+      <path d="m9 12 2 2 4-4"/>
+
+    </svg>
+
+    <div>
+
+      <strong>Seguridad y control de acceso</strong>
+
+      <p>
+        Cada empleado debe contar con un usuario individual.
+        Al desactivar un empleado se conservará su historial
+        de ventas y operaciones.
+      </p>
+
+    </div>
+
+  </section>
+
+</section>
+
+<!-- Modal nuevo o editar empleado -->
+@if (modal === 'nuevo' || modal === 'editar') {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloEmpleado">
+
+      <header class="modal-header">
+
+        <div>
+
+          <h2 id="tituloEmpleado">
+            {{ modal === 'nuevo'
+              ? 'Nuevo empleado'
+              : 'Editar empleado' }}
+          </h2>
+
+          <p>
+            Completa la información del usuario.
+          </p>
+
+        </div>
+
+        <button
+          class="close-button"
+          aria-label="Cerrar"
+          (click)="cerrarModal()">
+
+          ×
+
+        </button>
+
+      </header>
+
+      <div class="form-grid">
+
+        <div class="form-group full-width">
+
+          <label for="nombre">
+            Nombre completo *
+          </label>
+
+          <input
+            id="nombre"
+            type="text"
+            placeholder="Nombre y apellido"
+            [(ngModel)]="formulario.nombre">
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="usuario">
+            Nombre de usuario *
+          </label>
+
+          <input
+            id="usuario"
+            type="text"
+            autocomplete="off"
+            placeholder="Ej. juan.perez"
+            [disabled]="modal === 'editar'"
+            [(ngModel)]="formulario.usuario">
+
+          @if (usuarioDuplicado) {
+
+            <small class="text-red">
+              Este nombre de usuario ya está registrado.
+            </small>
+
+          } @else if (modal === 'editar') {
+
+            <small>
+              El usuario no se puede cambiar.
+            </small>
+
+          } @else {
+
+            <small>
+              Es el usuario para iniciar sesión: minúsculas,
+              números, punto o guion bajo (3 a 30 caracteres).
+            </small>
+
+          }
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="cedula">
+            Cédula *
+          </label>
+
+          <input
+            id="cedula"
+            type="text"
+            inputmode="numeric"
+            placeholder="Solo números"
+            [disabled]="modal === 'editar'"
+            [(ngModel)]="formulario.cedula">
+
+          @if (cedulaDuplicada) {
+
+            <small class="text-red">
+              Esta cédula ya está registrada.
+            </small>
+
+          }
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="celular">
+            Celular *
+          </label>
+
+          <input
+            id="celular"
+            type="tel"
+            inputmode="numeric"
+            placeholder="10 dígitos, empieza por 3"
+            [(ngModel)]="formulario.celular">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="rol">
+            Rol del empleado *
+          </label>
+
+          <select
+            id="rol"
+            [(ngModel)]="formulario.rol">
+
+            @for (rol of rolesAsignables; track rol) {
+
+              <option [value]="rol">
+                {{ rol }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <!-- Descripción del rol -->
+        <div class="role-description full-width">
+
+          @if (formulario.rol === 'Cajero') {
+
+            <strong>Permisos del cajero</strong>
+
+            <p>
+              Puede registrar ventas, cobrar cuentas,
+              abrir caja y realizar operaciones
+              de inventario autorizadas.
+            </p>
+
+          } @else {
+
+            <strong>Permisos del mesero</strong>
+
+            <p>
+              Puede registrar pedidos y cargar productos
+              a cuentas. No puede registrar cobros.
+            </p>
+
+          }
+
+        </div>
+
+        @if (modal === 'nuevo') {
+
+          <div class="form-group full-width">
+
+            <label for="clave">
+              Contraseña temporal *
+            </label>
+
+            <div class="password-input">
+
+              <input
+                id="clave"
+                [type]="mostrarClave ? 'text' : 'password'"
+                autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                [(ngModel)]="formulario.clave">
+
+              <button
+                type="button"
+                class="password-toggle"
+                [attr.aria-label]="mostrarClave
+                  ? 'Ocultar contraseña'
+                  : 'Mostrar contraseña'"
+                (click)="mostrarClave = !mostrarClave">
+
+                {{ mostrarClave ? 'Ocultar' : 'Ver' }}
+
+              </button>
+
+            </div>
+
+            <small>
+              El empleado deberá cambiar su contraseña
+              al ingresar por primera vez.
+            </small>
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+      <footer class="modal-actions">
+
+        <button
+          class="btn-secondary"
+          (click)="cerrarModal()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          class="btn-primary"
+          [disabled]="!formularioValido"
+          (click)="guardarEmpleado()">
+
+          {{ guardando()
+            ? 'Guardando...'
+            : modal === 'nuevo'
+              ? 'Registrar empleado'
+              : 'Guardar cambios' }}
+
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
+
+<!-- Modal restablecer contraseña -->
+@if (modal === 'clave') {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card small-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloClave">
+
+      <header class="modal-header">
+
+        <div>
+
+          <h2 id="tituloClave">
+            Restablecer contraseña
+          </h2>
+
+          <p>
+            {{ empleadoSeleccionado?.nombre }}
+          </p>
+
+        </div>
+
+        <button
+          class="close-button"
+          aria-label="Cerrar"
+          (click)="cerrarModal()">
+
+          ×
+
+        </button>
+
+      </header>
+
+      <div class="form-group">
+
+        <label for="nuevaClave">
+          Nueva contraseña temporal
+        </label>
+
+        <div class="password-input">
+
+          <input
+            id="nuevaClave"
+            [type]="mostrarClave ? 'text' : 'password'"
+            autocomplete="new-password"
+            placeholder="Mínimo 8 caracteres"
+            [(ngModel)]="nuevaClave">
+
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="mostrarClave = !mostrarClave">
+
+            {{ mostrarClave ? 'Ocultar' : 'Ver' }}
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <div class="warning-message">
+
+        El empleado deberá establecer una nueva
+        contraseña en su próximo inicio de sesión.
+
+      </div>
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+      <footer class="modal-actions">
+
+        <button
+          class="btn-secondary"
+          (click)="cerrarModal()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          class="btn-primary"
+          [disabled]="nuevaClave.length < 8 || guardando()"
+          (click)="restablecerClave()">
+
+          {{ guardando() ? 'Guardando...' : 'Restablecer' }}
+
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
+
+<!-- Modal cambiar estado -->
+@if (modal === 'estado') {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card small-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloEstado">
+
+      <header class="modal-header">
+
+        <div>
+
+          <h2 id="tituloEstado">
+
+            {{ empleadoSeleccionado?.activo
+              ? 'Desactivar empleado'
+              : 'Activar empleado' }}
+
+          </h2>
+
+          <p>
+            {{ empleadoSeleccionado?.nombre }}
+          </p>
+
+        </div>
+
+        <button
+          class="close-button"
+          aria-label="Cerrar"
+          (click)="cerrarModal()">
+
+          ×
+
+        </button>
+
+      </header>
+
+      @if (empleadoSeleccionado?.activo) {
+
+        <p class="confirmation-text">
+
+          ¿Estás seguro de que deseas desactivar
+          este empleado?
+
+          No podrá acceder al sistema hasta que sea
+          activado nuevamente.
+
+        </p>
+
+        <div class="warning-message">
+
+          Sus ventas, pedidos y movimientos
+          permanecerán registrados.
+
+        </div>
+
+      } @else {
+
+        <p class="confirmation-text">
+
+          ¿Deseas habilitar nuevamente el acceso
+          de este empleado al sistema?
+
+        </p>
+
+      }
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+      <footer class="modal-actions">
+
+        <button
+          class="btn-secondary"
+          (click)="cerrarModal()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          class="btn-primary"
+          [class.btn-danger]="empleadoSeleccionado?.activo"
+          [disabled]="guardando()"
+          (click)="cambiarEstado()">
+
+          {{ guardando()
+            ? 'Guardando...'
+            : empleadoSeleccionado?.activo
+              ? 'Desactivar empleado'
+              : 'Activar empleado' }}
+
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
