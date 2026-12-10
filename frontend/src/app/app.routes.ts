@@ -89,7 +89,27 @@ export const routes: Routes = [
           import('./features/compras/compras/compras')
             .then(m => m.Compras)
       },
-      
+            {
+        path: 'gastos',
+        canActivate: [turnoGuard],
+        loadComponent: () =>
+          import('./features/gastos/gastos')
+            .then(m => m.Gastos)
+      },
+      {
+        path: 'cierre',
+        canActivate: [turnoGuard],
+        loadComponent: () =>
+         import('./features/caja/cierre-caja/cierre-caja')
+            .then(m => m.CierreCaja)
+      },
+      {
+        path: 'torneos',
+        canActivate: [turnoGuard],
+        loadComponent: ()=>
+          import('./features/torneos/torneos')
+        .then(m => m.Torneos)
+      },
     ]
   },
 

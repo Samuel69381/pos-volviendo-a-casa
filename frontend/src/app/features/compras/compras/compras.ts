@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RegistroGastos } from '../../../core/caja/registro-gastos';
 import { ProductoCompra, RegistroCompras } from '../../../core/catalogo/registro-compras';
 
 interface DetalleCompra {
@@ -8,6 +9,10 @@ interface DetalleCompra {
   cantidad: number;
   costoUnitario: number;
 }
+
+// Las compras pagadas también se registran como gasto con esta categoría.
+// El Cierre de caja la usa para separar "Compras" de "Gastos".
+const CATEGORIA_COMPRA = 'Compra de mercancía';
 
 @Component({
   selector: 'app-compras',
@@ -18,6 +23,7 @@ interface DetalleCompra {
 })
 export class Compras implements OnInit {
   private readonly api = inject(RegistroCompras);
+  private readonly gastosApi = inject(RegistroGastos);
 
   proveedor = '';
   fecha = this.obtenerFechaLocal();
@@ -162,6 +168,25 @@ export class Compras implements OnInit {
   }
 
   /**
+   * Registra el pago de lo que ya quedó guardado como un gasto "Compra de mercancía".
+   * Si se pagó en efectivo de la caja, el Cierre de caja lo descuenta del efectivo esperado.
+   * A crédito no hay pago todavía, así que no se registra nada.
+   */
+  private async registrarPago(valor: number): Promise<void> {
+    if (valor <= 0 || this.metodoPago === 'Crédito') return;
+
+    const proveedor = this.proveedor.trim();
+    await this.gastosApi.registrar({
+      concepto: proveedor ? `Compra a ${proveedor}` : 'Compra de mercancía',
+      categoria: CATEGORIA_COMPRA,
+      valor,
+      metodoPago: this.metodoPago,
+      origenDinero: this.origenDinero,
+      observaciones: this.referencia.trim() ? `Ref: ${this.referencia.trim()}` : ''
+    });
+  }
+
+  /**
    * Guarda producto por producto. Los que ya quedaron guardados salen de la lista,
    * así que si algo falla a la mitad puedes corregir y reintentar sin duplicar.
    */
@@ -177,7 +202,9 @@ export class Compras implements OnInit {
     const nota = this.armarNota();
     const proveedor = this.proveedor.trim() || null;
     let guardados = 0;
+    let valorGuardado = 0;
     let actual = '';
+    let fallo = '';
 
     try {
       for (const item of pendientes) {
@@ -190,22 +217,41 @@ export class Compras implements OnInit {
           nota
         });
         guardados++;
+        valorGuardado += this.subtotal(item);
         this.detalleCompra = this.detalleCompra.filter(d => d !== item);
       }
-
-      this.reiniciarFormulario();
-      this.mensaje.set(
-        `Compra registrada: ${guardados} producto(s), ${unidades} unidades. El inventario ya está actualizado.`
-      );
     } catch (e) {
       const motivo = e instanceof Error ? e.message : 'Error desconocido';
-      this.error.set(
+      fallo =
         `Se guardaron ${guardados} de ${pendientes.length} productos. Falló "${actual}": ${motivo}. ` +
-        `Los ya guardados salieron de la lista; corrige y vuelve a registrar.`
-      );
-    } finally {
-      this.guardando.set(false);
-      await this.cargarProductos();
+        `Los ya guardados salieron de la lista; corrige y vuelve a registrar.`;
     }
+
+    // El pago se registra por lo que sí quedó guardado
+    let falloPago = '';
+    try {
+      await this.registrarPago(valorGuardado);
+    } catch (e) {
+      const motivo = e instanceof Error ? e.message : 'Error desconocido';
+      falloPago =
+        `La mercancía quedó registrada, pero no se pudo registrar el pago (${this.formatoMoneda(valorGuardado)}): ` +
+        `${motivo}. Regístralo en Gastos con la categoría "${CATEGORIA_COMPRA}".`;
+    }
+
+    if (fallo) {
+      this.error.set(falloPago ? `${fallo} ${falloPago}` : fallo);
+    } else {
+      this.reiniciarFormulario();
+      if (falloPago) {
+        this.error.set(falloPago);
+      } else {
+        this.mensaje.set(
+          `Compra registrada: ${guardados} producto(s), ${unidades} unidades. El inventario ya está actualizado.`
+        );
+      }
+    }
+
+    this.guardando.set(false);
+    await this.cargarProductos();
   }
 }

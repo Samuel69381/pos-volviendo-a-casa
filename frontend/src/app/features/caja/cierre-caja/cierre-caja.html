@@ -1,0 +1,670 @@
+<section class="cierre-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+
+    <div>
+      <span class="breadcrumb">
+        Administración / Caja
+      </span>
+
+      <h1>Cierre de caja</h1>
+
+      <p>
+        Verifica los movimientos financieros
+        y finaliza el turno de trabajo.
+      </p>
+    </div>
+
+    <div
+      class="turno-badge"
+      [class.closed]="cierreRealizado">
+
+      <span class="status-dot"></span>
+
+      {{ cierreRealizado
+        ? 'Caja cerrada'
+        : 'Caja abierta' }}
+
+    </div>
+
+  </header>
+
+  <!-- Información del turno -->
+  <section class="card">
+
+    <div class="section-header">
+      <h2>Información del turno</h2>
+      <p>Datos de la jornada actual.</p>
+    </div>
+
+    <div class="turno-grid">
+
+      <div class="turno-info">
+        <span>Número de turno</span>
+        <strong>#{{ turno.id }}</strong>
+      </div>
+
+      <div class="turno-info">
+        <span>Responsable</span>
+        <strong>{{ turno.responsable }}</strong>
+      </div>
+
+      <div class="turno-info">
+        <span>Fecha de apertura</span>
+        <strong>
+          {{ turno.fecha | date:'dd/MM/yyyy' }}
+        </strong>
+      </div>
+
+      <div class="turno-info">
+        <span>Hora de apertura</span>
+        <strong>{{ turno.horaApertura }}</strong>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <path d="M3 3h2l3 12h11l3-9H6"/>
+          <circle cx="9" cy="20" r="1"/>
+          <circle cx="19" cy="20" r="1"/>
+
+        </svg>
+      </div>
+
+      <span>Ventas del turno</span>
+
+      <strong class="text-green">
+        {{ formatoMoneda(totalVentas) }}
+      </strong>
+
+      <small>Ventas cobradas directamente</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="3" y="5" width="18"
+            height="15" rx="3"/>
+
+          <path d="M16 11h5v5h-5a2.5 2.5
+            0 0 1 0-5z"/>
+
+        </svg>
+      </div>
+
+      <span>Pagos de cuentas</span>
+
+      <strong class="text-green">
+        {{ formatoMoneda(totalPagosCuentas) }}
+      </strong>
+
+      <small>Abonos y cuentas pagadas</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon red">
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <path d="M3 7l9-5 9 5v10l-9 5-9-5z"/>
+          <path d="M3 7l9 5 9-5M12 12v10"/>
+
+        </svg>
+      </div>
+
+      <span>Compras del turno</span>
+
+      <strong class="text-red">
+        {{ formatoMoneda(totalCompras) }}
+      </strong>
+
+      <small>Pagadas con recursos del turno</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon red">
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="5" y="3" width="14"
+            height="18" rx="2"/>
+
+          <path d="M9 8h6M9 12h6M9 16h4"/>
+
+        </svg>
+      </div>
+
+      <span>Gastos del turno</span>
+
+      <strong class="text-red">
+        {{ formatoMoneda(totalGastos) }}
+      </strong>
+
+      <small>Pagados con recursos del turno</small>
+
+    </article>
+
+  </div>
+
+  <!-- Distribución principal -->
+  <div class="cierre-layout">
+
+    <div class="main-content">
+
+      <!-- Métodos de pago -->
+      <section class="card">
+
+        <div class="section-header">
+          <h2>Ingresos por método de pago</h2>
+          <p>Distribución del dinero recaudado.</p>
+        </div>
+
+        <div class="payment-list">
+
+          <div class="payment-item">
+
+            <div class="payment-icon cash">
+              $
+            </div>
+
+            <div class="payment-content">
+
+              <div class="payment-header">
+                <strong>Efectivo</strong>
+                <strong>
+                  {{ formatoMoneda(totalEfectivo) }}
+                </strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill cash-fill"
+                  [style.width.%]="
+                    porcentajeIngreso(totalEfectivo)
+                  ">
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="payment-item">
+
+            <div class="payment-icon nequi">
+              N
+            </div>
+
+            <div class="payment-content">
+
+              <div class="payment-header">
+                <strong>Nequi</strong>
+                <strong>
+                  {{ formatoMoneda(totalNequi) }}
+                </strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill nequi-fill"
+                  [style.width.%]="
+                    porcentajeIngreso(totalNequi)
+                  ">
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="payment-item">
+
+            <div class="payment-icon bank">
+              B
+            </div>
+
+            <div class="payment-content">
+
+              <div class="payment-header">
+                <strong>Bancolombia</strong>
+                <strong>
+                  {{ formatoMoneda(totalBancolombia) }}
+                </strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill bank-fill"
+                  [style.width.%]="
+                    porcentajeIngreso(totalBancolombia)
+                  ">
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="income-total">
+          <span>Total recaudado</span>
+          <strong>
+            {{ formatoMoneda(totalRecaudado) }}
+          </strong>
+        </div>
+
+      </section>
+
+      <!-- Cuadre de efectivo -->
+      <section class="card">
+
+        <div class="section-header">
+          <h2>Cuadre de efectivo</h2>
+          <p>
+            Resumen de entradas y salidas de dinero
+            físico durante el turno.
+          </p>
+        </div>
+
+        <div class="movement-list">
+
+          <div class="movement-row">
+            <span>Base inicial de caja</span>
+            <strong>
+              {{ formatoMoneda(turno.baseInicial) }}
+            </strong>
+          </div>
+
+          <div class="movement-row">
+            <span>Ventas en efectivo</span>
+            <strong class="text-green">
+              + {{ formatoMoneda(ventas.efectivo) }}
+            </strong>
+          </div>
+
+          <div class="movement-row">
+            <span>Pagos de cuentas en efectivo</span>
+            <strong class="text-green">
+              + {{ formatoMoneda(pagosCuentas.efectivo) }}
+            </strong>
+          </div>
+
+          <div class="movement-row">
+            <span>Compras pagadas desde caja</span>
+            <strong class="text-red">
+              − {{ formatoMoneda(compras.efectivoCaja) }}
+            </strong>
+          </div>
+
+          <div class="movement-row">
+            <span>Gastos pagados desde caja</span>
+            <strong class="text-red">
+              − {{ formatoMoneda(gastos.efectivoCaja) }}
+            </strong>
+          </div>
+
+        </div>
+
+        <div class="expected-total">
+
+          <div>
+            <span>Efectivo esperado</span>
+            <small>
+              Dinero que debería existir en caja
+            </small>
+          </div>
+
+          <strong>
+            {{ formatoMoneda(efectivoEsperado) }}
+          </strong>
+
+        </div>
+
+      </section>
+
+      <!-- Verificaciones -->
+      <section class="card">
+
+        <div class="section-header">
+          <h2>Verificaciones del turno</h2>
+          <p>
+            Revisa las novedades antes de cerrar.
+          </p>
+        </div>
+
+        <div class="verification-item">
+
+          <div
+            class="verification-icon"
+            [class.green]="inventario.completado"
+            [class.amber]="!inventario.completado">
+
+            <svg width="22" height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8">
+
+              <rect x="5" y="4" width="14"
+                height="17" rx="2"/>
+
+              <path d="m9 13 2 2 4-4"/>
+
+            </svg>
+
+          </div>
+
+          <div class="verification-content">
+
+            <strong>Cuadre de inventario</strong>
+
+            <small>
+              {{ inventario.productosVerificados }}
+              de {{ inventario.totalProductos }}
+              productos verificados
+            </small>
+
+            <div class="progress-track">
+              <div
+                class="progress-fill cash-fill"
+                [style.width.%]="progresoInventario">
+              </div>
+            </div>
+
+          </div>
+
+          <span
+            class="badge"
+            [class.success]="inventario.completado"
+            [class.warning]="!inventario.completado">
+
+            {{ inventario.completado
+              ? 'Completado'
+              : 'Pendiente' }}
+
+          </span>
+
+        </div>
+
+        @if (inventario.productosConDiferencias > 0) {
+
+          <div class="warning-message">
+            Se encontraron
+            {{ inventario.productosConDiferencias }}
+            producto(s) con diferencias de inventario.
+            Registra una observación antes de cerrar.
+          </div>
+
+        }
+
+        <div class="verification-item">
+
+          <div class="verification-icon amber">
+
+            <svg width="22" height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8">
+
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v6M12 17h.01"/>
+
+            </svg>
+
+          </div>
+
+          <div class="verification-content">
+
+            <strong>Cuentas pendientes</strong>
+
+            <small>
+              {{ cuentasPendientes.cantidad }}
+              cuentas abiertas
+            </small>
+
+          </div>
+
+          <strong class="text-amber">
+            {{ formatoMoneda(cuentasPendientes.saldoTotal) }}
+          </strong>
+
+        </div>
+
+        @if (cuentasPendientes.cantidad > 0) {
+
+          <div class="warning-message">
+            Las cuentas pendientes conservarán su saldo
+            y no se incluyen en el efectivo recaudado.
+          </div>
+
+        }
+
+      </section>
+
+    </div>
+
+    <!-- Panel de cierre -->
+    <aside class="summary-column">
+
+      <section class="card closing-card">
+
+        <div class="section-header">
+
+          <h2>Finalizar turno</h2>
+
+          <p>
+            Ingresa el dinero contado físicamente.
+          </p>
+
+        </div>
+
+        <div class="expected-box">
+
+          <span>Efectivo esperado</span>
+
+          <strong>
+            {{ formatoMoneda(efectivoEsperado) }}
+          </strong>
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="efectivoContado">
+            Efectivo contado
+          </label>
+
+          <div class="money-input">
+
+            <span>$</span>
+
+            <input
+              id="efectivoContado"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="0"
+              [disabled]="cierreRealizado"
+              [(ngModel)]="efectivoContado"
+              (ngModelChange)="actualizarConteo()">
+
+            <small>COP</small>
+
+          </div>
+
+        </div>
+
+        @if (diferencia !== null) {
+
+          <div
+            class="difference-card"
+            [class.correct]="diferencia === 0"
+            [class.shortage]="diferencia < 0"
+            [class.surplus]="diferencia > 0">
+
+            <span>{{ estadoCuadre }}</span>
+
+            <strong>
+              {{ diferencia > 0 ? '+' : '' }}
+              {{ formatoMoneda(diferencia) }}
+            </strong>
+
+            <small>
+              Diferencia entre el efectivo contado
+              y el esperado.
+            </small>
+
+          </div>
+
+        }
+
+        <div class="form-group">
+
+          <label for="observaciones">
+
+            Observaciones
+
+            @if (requiereObservaciones) {
+              <span class="required">*</span>
+            }
+
+          </label>
+
+          <textarea
+            id="observaciones"
+            rows="4"
+            [disabled]="cierreRealizado"
+            [(ngModel)]="observaciones"
+            (ngModelChange)="confirmacion = false"
+            placeholder="Registra las novedades del cierre...">
+          </textarea>
+
+          @if (requiereObservaciones) {
+
+            <small class="text-amber">
+              Debes justificar las diferencias encontradas.
+            </small>
+
+          }
+
+        </div>
+
+        <label class="confirmation">
+
+          <input
+            type="checkbox"
+            [disabled]="cierreRealizado"
+            [(ngModel)]="confirmacion">
+
+          <span>
+            Confirmo que he verificado el efectivo,
+            el inventario y los movimientos del turno.
+          </span>
+
+        </label>
+
+        @if (!inventario.completado) {
+
+          <div class="warning-message">
+            Debes completar el cuadre de inventario
+            antes de cerrar la caja.
+          </div>
+
+        }
+
+        <button
+          class="btn-primary"
+          [disabled]="!puedeCerrar"
+          (click)="cerrarCaja()">
+
+          <svg width="18" height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8">
+
+            <rect x="5" y="10" width="14"
+              height="11" rx="2"/>
+
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+
+          </svg>
+
+          {{ guardando()
+            ? 'Cerrando...'
+            : cierreRealizado
+              ? 'Cierre completado'
+              : 'Finalizar cierre de caja' }}
+
+        </button>
+
+        <button
+          class="btn-secondary"
+          [disabled]="cierreRealizado"
+          (click)="reiniciarConteo()">
+
+          Limpiar conteo
+
+        </button>
+
+        @if (mensaje()) {
+
+          <div class="success-message" role="status">
+            {{ mensaje() }}
+          </div>
+
+        }
+
+        @if (error()) {
+
+          <div class="error-message" role="alert">
+            {{ error() }}
+          </div>
+
+        }
+
+        <p class="closing-note">
+          El cierre definitivo finalizará las operaciones
+          del turno actual.
+        </p>
+
+      </section>
+
+    </aside>
+
+  </div>
+
+</section>

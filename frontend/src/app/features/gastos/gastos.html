@@ -1,0 +1,555 @@
+<section class="gastos-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+
+    <div>
+      <span class="breadcrumb">
+        Administración / Gastos
+      </span>
+
+      <h1>Gestión de gastos</h1>
+
+      <p>
+        Registra y controla los gastos operativos
+        del negocio.
+      </p>
+    </div>
+
+    <div class="turno-badge">
+      <span class="status-dot"></span>
+      Caja abierta
+    </div>
+
+  </header>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-icon neutral">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="3" y="5" width="18"
+            height="15" rx="3"/>
+
+          <path d="M16 11h5v5h-5a2.5 2.5
+            0 0 1 0-5z"/>
+
+        </svg>
+
+      </div>
+
+      <span>Total de gastos</span>
+
+      <strong>
+        {{ formatoMoneda(totalGastos) }}
+      </strong>
+
+      <small>Gastos registrados</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon red">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="2" y="5" width="20"
+            height="14" rx="2"/>
+
+          <circle cx="12" cy="12" r="3"/>
+
+          <path d="M6 12h.01M18 12h.01"/>
+
+        </svg>
+
+      </div>
+
+      <span>Salidas de efectivo</span>
+
+      <strong class="text-red">
+        {{ formatoMoneda(gastosEfectivo) }}
+      </strong>
+
+      <small>Dinero retirado de caja</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <rect x="5" y="3" width="14"
+            height="18" rx="2"/>
+
+          <path d="M9 8h6M9 12h6M9 16h4"/>
+
+        </svg>
+
+      </div>
+
+      <span>Gastos registrados</span>
+
+      <strong class="text-green">
+        {{ totalRegistros }}
+      </strong>
+
+      <small>Movimientos realizados</small>
+
+    </article>
+
+  </div>
+
+  <div class="gastos-layout">
+
+    <!-- Formulario -->
+    <section class="card form-card">
+
+      <div class="section-header">
+
+        <h2>Registrar gasto</h2>
+
+        <p>
+          Completa la información del gasto realizado.
+        </p>
+
+      </div>
+
+      <div class="form-grid">
+
+        <div class="form-group full-width">
+
+          <label for="concepto">
+            Concepto del gasto
+          </label>
+
+          <input
+            id="concepto"
+            type="text"
+            placeholder="Ej. Transporte de mercancía"
+            [(ngModel)]="concepto">
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="categoria">Categoría</label>
+
+          <select
+            id="categoria"
+            [(ngModel)]="categoria">
+
+            <option value="" disabled>
+              Seleccionar categoría
+            </option>
+
+            @for (item of categorias; track item) {
+
+              <option [value]="item">
+                {{ item }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="valor">Valor del gasto</label>
+
+          <div class="money-input">
+
+            <span>$</span>
+
+            <input
+              id="valor"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="0"
+              [(ngModel)]="valor">
+
+            <small>COP</small>
+
+          </div>
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="metodoPago">
+            Método de pago
+          </label>
+
+          <select
+            id="metodoPago"
+            [(ngModel)]="metodoPago">
+
+            <option value="Efectivo">
+              Efectivo
+            </option>
+
+            <option value="Nequi">
+              Nequi
+            </option>
+
+            <option value="Bancolombia">
+              Bancolombia
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="origenDinero">
+            Origen del dinero
+          </label>
+
+          <select
+            id="origenDinero"
+            [(ngModel)]="origenDinero">
+
+            <option value="Caja del turno">
+              Caja del turno
+            </option>
+
+            <option value="Recursos externos">
+              Recursos externos
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="observaciones">
+            Observaciones
+            <span class="optional">(Opcional)</span>
+          </label>
+
+          <textarea
+            id="observaciones"
+            rows="4"
+            placeholder="Información adicional del gasto..."
+            [(ngModel)]="observaciones">
+          </textarea>
+
+        </div>
+
+      </div>
+
+      @if (
+        metodoPago === 'Efectivo' &&
+        origenDinero === 'Caja del turno'
+      ) {
+
+        <div class="info-message">
+
+          <svg width="20" height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8">
+
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7h.01"/>
+
+          </svg>
+
+          <p>
+            Este gasto deberá descontarse del
+            efectivo esperado al cerrar la caja.
+          </p>
+
+        </div>
+
+      }
+
+      <div class="expense-total">
+
+        <span>Total del gasto</span>
+
+        <strong>
+          {{ formatoMoneda(valor || 0) }}
+        </strong>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          class="btn-secondary"
+          [disabled]="guardando()"
+          (click)="limpiarFormulario()">
+
+          Limpiar
+
+        </button>
+
+        <button
+          class="btn-primary"
+          [disabled]="!gastoValido || guardando()"
+          (click)="registrarGasto()">
+
+          {{ guardando() ? 'Registrando...' : 'Registrar gasto' }}
+
+        </button>
+
+      </div>
+
+      @if (mensaje()) {
+
+        <div class="success-message" role="status">
+          {{ mensaje() }}
+        </div>
+
+      }
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+    </section>
+
+    <!-- Historial -->
+    <section class="card history-card">
+
+      <div class="section-header">
+
+        <h2>Historial de gastos</h2>
+
+        <p>
+          Consulta los movimientos registrados.
+        </p>
+
+      </div>
+
+      <div class="toolbar">
+
+        <div class="search-box">
+
+          <svg width="20" height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8">
+
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+
+          </svg>
+
+          <input
+            type="text"
+            placeholder="Buscar gasto..."
+            [(ngModel)]="busqueda">
+
+        </div>
+
+        <select [(ngModel)]="filtroCategoria">
+
+          <option value="todas">
+            Todas las categorías
+          </option>
+
+          @for (item of categorias; track item) {
+
+            <option [value]="item">
+              {{ item }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <!-- Tabla escritorio -->
+      <div class="desktop-table">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Concepto</th>
+              <th>Categoría</th>
+              <th>Pago</th>
+              <th>Valor</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (gasto of gastosFiltrados; track gasto.id) {
+
+              <tr>
+
+                <td>
+
+                  <div class="expense-info">
+
+                    <strong>
+                      {{ gasto.concepto }}
+                    </strong>
+
+                    <small>
+                      {{ formatoFecha(gasto.fecha) }}
+                    </small>
+
+                  </div>
+
+                </td>
+
+                <td>
+
+                  <span class="category-tag">
+                    {{ gasto.categoria }}
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="expense-info">
+
+                    <span>
+                      {{ gasto.metodoPago }}
+                    </span>
+
+                    <small>
+                      {{ gasto.origenDinero }}
+                    </small>
+
+                  </div>
+
+                </td>
+
+                <td class="expense-value">
+
+                  {{ formatoMoneda(gasto.valor) }}
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Tarjetas para celulares -->
+      <div class="mobile-expenses">
+
+        @for (gasto of gastosFiltrados; track gasto.id) {
+
+          <article class="expense-item">
+
+            <div class="expense-item-header">
+
+              <div class="expense-info">
+
+                <strong>
+                  {{ gasto.concepto }}
+                </strong>
+
+                <small>
+                  {{ formatoFecha(gasto.fecha) }}
+                </small>
+
+              </div>
+
+              <strong class="expense-value">
+                {{ formatoMoneda(gasto.valor) }}
+              </strong>
+
+            </div>
+
+            <div class="expense-item-details">
+
+              <div>
+                <small>Categoría</small>
+                <span>{{ gasto.categoria }}</span>
+              </div>
+
+              <div>
+                <small>Método de pago</small>
+                <span>{{ gasto.metodoPago }}</span>
+              </div>
+
+              <div>
+                <small>Origen del dinero</small>
+                <span>{{ gasto.origenDinero }}</span>
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+      @if (cargando()) {
+
+        <div class="empty-state">
+          <h3>Cargando gastos...</h3>
+        </div>
+
+      } @else if (gastosFiltrados.length === 0) {
+
+        <div class="empty-state">
+
+          <h3>No se encontraron gastos</h3>
+
+          <p>
+            Registra un nuevo gasto o modifica los filtros.
+          </p>
+
+        </div>
+
+      }
+
+      <div class="history-footer">
+
+        Mostrando {{ gastosFiltrados.length }}
+        de {{ totalRegistros }} gastos
+
+      </div>
+
+    </section>
+
+  </div>
+
+</section>

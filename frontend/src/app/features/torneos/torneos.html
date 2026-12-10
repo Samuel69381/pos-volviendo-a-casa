@@ -1,0 +1,798 @@
+<section class="torneos-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+
+    <div>
+      <span class="breadcrumb">
+        Administración / Torneos
+      </span>
+
+      <h1>Torneos y equipos</h1>
+
+      <p>
+        Administra los torneos e inscribe los equipos
+        participantes.
+      </p>
+    </div>
+
+    <button
+      class="btn-primary"
+      (click)="abrirModalTorneo()">
+
+      <span class="plus-icon">+</span>
+      Nuevo torneo
+
+    </button>
+
+  </header>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <path d="M8 3h8v7a4 4 0 0 1-8 0z"/>
+          <path d="M8 5H4v2a4 4 0 0 0 4 4"/>
+          <path d="M16 5h4v2a4 4 0 0 1-4 4"/>
+          <path d="M12 14v5M8 21h8M9 19h6"/>
+
+        </svg>
+
+      </div>
+
+      <span>Torneos activos</span>
+
+      <strong class="text-green">
+        {{ torneosActivos }}
+      </strong>
+
+      <small>En curso o inscripciones abiertas</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <circle cx="9" cy="7" r="3"/>
+          <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
+          <path d="M16 4a3 3 0 0 1 0 6"/>
+          <path d="M21 21v-3a6 6 0 0 0-4-5.6"/>
+
+        </svg>
+
+      </div>
+
+      <span>Equipos inscritos</span>
+
+      <strong>{{ totalEquipos }}</strong>
+
+      <small>Inscripciones registradas</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-icon neutral">
+
+        <svg width="24" height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+
+          <path d="M5 21V3"/>
+          <path d="M5 4h14l-4 5 4 5H5"/>
+
+        </svg>
+
+      </div>
+
+      <span>Torneos finalizados</span>
+
+      <strong>{{ torneosFinalizados }}</strong>
+
+      <small>Historial de campeonatos</small>
+
+    </article>
+
+  </div>
+
+  @if (mensaje()) {
+
+    <div class="success-message" role="status">
+      {{ mensaje() }}
+    </div>
+
+  }
+
+  @if (error() && modal === null) {
+
+    <div class="error-message" role="alert">
+      {{ error() }}
+    </div>
+
+  }
+
+  <div class="torneos-layout">
+
+    <!-- Listado de torneos -->
+    <section class="card">
+
+      <div class="section-header">
+        <h2>Torneos registrados</h2>
+        <p>Selecciona un torneo para ver sus equipos.</p>
+      </div>
+
+      <div class="toolbar">
+
+        <div class="search-box">
+
+          <svg width="20" height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8">
+
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+
+          </svg>
+
+          <input
+            type="text"
+            placeholder="Buscar torneo..."
+            [(ngModel)]="busqueda">
+
+        </div>
+
+        <select [(ngModel)]="filtroEstado">
+
+          <option value="todos">
+            Todos los estados
+          </option>
+
+          @for (estado of estados; track estado) {
+
+            <option [value]="estado">
+              {{ estado }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <div class="tournament-list">
+
+        @for (torneo of torneosFiltrados; track torneo.id) {
+
+          <button
+            class="tournament-card"
+            [class.selected]="
+              torneoSeleccionadoId === torneo.id
+            "
+            (click)="seleccionarTorneo(torneo)">
+
+            <div class="tournament-header">
+
+              <div class="trophy-icon">
+
+                <svg width="25" height="25"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7">
+
+                  <path d="M8 3h8v7a4 4 0 0 1-8 0z"/>
+                  <path d="M8 5H4v2a4 4 0 0 0 4 4"/>
+                  <path d="M16 5h4v2a4 4 0 0 1-4 4"/>
+                  <path d="M12 14v5M8 21h8"/>
+
+                </svg>
+
+              </div>
+
+              <div class="tournament-info">
+
+                <strong>{{ torneo.nombre }}</strong>
+
+                <small>
+                  {{ torneo.modalidad }}
+                </small>
+
+              </div>
+
+              <span
+                class="badge"
+                [class.active]="torneo.estado === 'En curso'"
+                [class.open]="
+                  torneo.estado === 'Inscripciones abiertas'
+                "
+                [class.finished]="
+                  torneo.estado === 'Finalizado'
+                ">
+
+                {{ torneo.estado }}
+
+              </span>
+
+            </div>
+
+            <div class="tournament-date">
+
+              <svg width="16" height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8">
+
+                <rect x="3" y="5" width="18"
+                  height="16" rx="2"/>
+
+                <path d="M8 3v4M16 3v4M3 10h18"/>
+
+              </svg>
+
+              Inicio: {{ formatoFecha(torneo.fechaInicio) }}
+
+            </div>
+
+            <div class="occupancy-header">
+
+              <span>Equipos inscritos</span>
+
+              <strong>
+                {{ cantidadEquipos(torneo.id) }}
+                / {{ torneo.maxEquipos }}
+              </strong>
+
+            </div>
+
+            <div class="progress-track">
+
+              <div
+                class="progress-fill"
+                [style.width.%]="porcentajeOcupacion(torneo)">
+              </div>
+
+            </div>
+
+          </button>
+
+        } @empty {
+
+          <div class="empty-state">
+            @if (cargando()) {
+              <h3>Cargando torneos...</h3>
+            } @else {
+              <h3>No se encontraron torneos</h3>
+              <p>Modifica los filtros o crea un torneo.</p>
+            }
+          </div>
+
+        }
+
+      </div>
+
+    </section>
+
+    <!-- Detalle del torneo -->
+    <section class="card">
+
+      @if (torneoSeleccionado; as torneo) {
+
+        <div class="detail-header">
+
+          <div>
+
+            <span class="detail-label">
+              Torneo seleccionado
+            </span>
+
+            <h2>{{ torneo.nombre }}</h2>
+
+            <p>
+              {{ torneo.modalidad }} ·
+              {{ formatoFecha(torneo.fechaInicio) }}
+            </p>
+
+          </div>
+
+          <button
+            class="btn-primary"
+            [disabled]="!puedeInscribir"
+            (click)="abrirModalEquipo()">
+
+            <span class="plus-icon">+</span>
+            Inscribir equipo
+
+          </button>
+
+        </div>
+
+        <div class="detail-stats">
+
+          <div>
+            <span>Equipos inscritos</span>
+            <strong>{{ equiposDelTorneo.length }}</strong>
+          </div>
+
+          <div>
+            <span>Cupos disponibles</span>
+            <strong class="text-green">
+              {{ torneo.maxEquipos - equiposDelTorneo.length }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Cupo máximo</span>
+            <strong>{{ torneo.maxEquipos }}</strong>
+          </div>
+
+        </div>
+
+        <div class="status-control">
+
+          <label for="estadoTorneo">
+            Estado del torneo
+          </label>
+
+          <select
+            id="estadoTorneo"
+            [disabled]="torneo.estado === 'Finalizado' || !esAdmin()"
+            [ngModel]="torneo.estado"
+            (ngModelChange)="cambiarEstado(torneo, $event)">
+
+            @for (estado of estados; track estado) {
+
+              <option [value]="estado">
+                {{ estado }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        @if (torneo.descripcion) {
+
+          <p class="description">
+            {{ torneo.descripcion }}
+          </p>
+
+        }
+
+        <div class="teams-header">
+          <h3>Equipos participantes</h3>
+          <span>{{ equiposDelTorneo.length }} equipos</span>
+        </div>
+
+        <div class="search-box">
+
+          <svg width="20" height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8">
+
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+
+          </svg>
+
+          <input
+            type="text"
+            placeholder="Buscar equipo o responsable..."
+            [(ngModel)]="busquedaEquipo">
+
+        </div>
+
+        <!-- Listado de equipos -->
+        <div class="team-list">
+
+          @for (equipo of equiposFiltrados; track equipo.id) {
+
+            <article class="team-card">
+
+              <div class="team-icon">
+
+                <svg width="26" height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7">
+
+                  <path d="M12 3l8 3v6c0 5-8 9-8 9
+                    s-8-4-8-9V6z"/>
+
+                  <path d="m9 12 2 2 4-4"/>
+
+                </svg>
+
+              </div>
+
+              <div class="team-info">
+
+                <strong>{{ equipo.nombre }}</strong>
+
+                <span>
+                  Responsable: {{ equipo.responsable || 'Sin responsable' }}
+                </span>
+
+                @if (equipo.celular) {
+
+                  <small>
+                    Celular: {{ equipo.celular }}
+                  </small>
+
+                }
+
+              </div>
+
+              <div class="team-meta">
+
+                <strong>
+                  {{ equipo.jugadores }} jugadores
+                </strong>
+
+                <span class="badge active">
+                  Inscrito
+                </span>
+
+                @if (torneo.estado !== 'Finalizado') {
+
+                  <div class="team-actions">
+
+                    <button
+                      class="btn-link"
+                      (click)="editarEquipo(equipo)">
+                      Editar
+                    </button>
+
+                    @if (esAdmin()) {
+
+                      <button
+                        class="btn-link danger"
+                        (click)="retirarEquipo(equipo)">
+                        Retirar
+                      </button>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+            </article>
+
+          } @empty {
+
+            <div class="empty-state">
+
+              <div class="empty-icon">
+
+                <svg width="32" height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5">
+
+                  <circle cx="9" cy="7" r="3"/>
+                  <path d="M3 21v-3a6 6 0 0 1 12 0v3"/>
+                  <path d="M16 4a3 3 0 0 1 0 6"/>
+
+                </svg>
+
+              </div>
+
+              <h3>No se encontraron equipos</h3>
+
+              <p>
+                Inscribe un equipo o modifica la búsqueda.
+              </p>
+
+            </div>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <div class="empty-state">
+
+          <h3>Selecciona un torneo</h3>
+
+          <p>
+            Aquí podrás consultar los equipos participantes.
+          </p>
+
+        </div>
+
+      }
+
+    </section>
+
+  </div>
+
+</section>
+
+<!-- Modal nuevo torneo -->
+@if (modal === 'torneo') {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloTorneo">
+
+      <header class="modal-header">
+
+        <div>
+          <h2 id="tituloTorneo">Nuevo torneo</h2>
+          <p>Completa la información del campeonato.</p>
+        </div>
+
+        <button
+          class="close-button"
+          aria-label="Cerrar"
+          (click)="cerrarModal()">
+          ×
+        </button>
+
+      </header>
+
+      <div class="form-grid">
+
+        <div class="form-group full-width">
+
+          <label for="nombreTorneo">
+            Nombre del torneo
+          </label>
+
+          <input
+            id="nombreTorneo"
+            type="text"
+            placeholder="Ej. Copa Volviendo a Casa"
+            [(ngModel)]="nuevoTorneo.nombre">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="modalidad">Modalidad</label>
+
+          <select
+            id="modalidad"
+            [(ngModel)]="nuevoTorneo.modalidad">
+
+            @for (item of modalidades; track item) {
+
+              <option [value]="item">
+                {{ item }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="fechaInicio">Fecha de inicio</label>
+
+          <input
+            id="fechaInicio"
+            type="date"
+            [(ngModel)]="nuevoTorneo.fechaInicio">
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="maxEquipos">
+            Cupo máximo de equipos
+          </label>
+
+          <input
+            id="maxEquipos"
+            type="number"
+            min="2"
+            step="1"
+            [(ngModel)]="nuevoTorneo.maxEquipos">
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="descripcion">
+            Descripción (opcional)
+          </label>
+
+          <textarea
+            id="descripcion"
+            rows="3"
+            placeholder="Información adicional..."
+            [(ngModel)]="nuevoTorneo.descripcion">
+          </textarea>
+
+        </div>
+
+      </div>
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+      <footer class="modal-actions">
+
+        <button
+          class="btn-secondary"
+          (click)="cerrarModal()">
+          Cancelar
+        </button>
+
+        <button
+          class="btn-primary"
+          [disabled]="!torneoValido || guardando()"
+          (click)="crearTorneo()">
+          {{ guardando() ? 'Creando...' : 'Crear torneo' }}
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
+
+<!-- Modal inscripción de equipo -->
+@if (modal === 'equipo') {
+
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloEquipo">
+
+      <header class="modal-header">
+
+        <div>
+          <h2 id="tituloEquipo">
+            {{ equipoEditando ? 'Editar equipo' : 'Inscribir equipo' }}
+          </h2>
+          <p>{{ torneoSeleccionado?.nombre }}</p>
+        </div>
+
+        <button
+          class="close-button"
+          aria-label="Cerrar"
+          (click)="cerrarModal()">
+          ×
+        </button>
+
+      </header>
+
+      <div class="form-grid">
+
+        <div class="form-group full-width">
+
+          <label for="nombreEquipo">
+            Nombre del equipo
+          </label>
+
+          <input
+            id="nombreEquipo"
+            type="text"
+            placeholder="Ej. Deportivo Caribe"
+            [(ngModel)]="nuevoEquipo.nombre">
+
+        </div>
+
+        <div class="form-group full-width">
+
+          <label for="responsable">
+            Capitán o responsable (obligatorio)
+          </label>
+
+          <input
+            id="responsable"
+            type="text"
+            placeholder="Nombre completo"
+            [(ngModel)]="nuevoEquipo.responsable">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="celular">
+            Celular del responsable
+          </label>
+
+          <input
+            id="celular"
+            type="tel"
+            placeholder="10 dígitos, empieza por 3"
+            [(ngModel)]="nuevoEquipo.celular">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="jugadores">
+            Cantidad de jugadores
+          </label>
+
+          <input
+            id="jugadores"
+            type="number"
+            min="1"
+            step="1"
+            [(ngModel)]="nuevoEquipo.jugadores">
+
+        </div>
+
+      </div>
+
+      @if (error()) {
+
+        <div class="error-message" role="alert">
+          {{ error() }}
+        </div>
+
+      }
+
+      <footer class="modal-actions">
+
+        <button
+          class="btn-secondary"
+          (click)="cerrarModal()">
+          Cancelar
+        </button>
+
+        <button
+          class="btn-primary"
+          [disabled]="!equipoValido || guardando()"
+          (click)="guardarEquipo()">
+          {{ guardando()
+            ? 'Guardando...'
+            : equipoEditando ? 'Guardar cambios' : 'Inscribir equipo' }}
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}
