@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { turnoGuard } from './core/caja/turno.guard';
+import { adminGuard } from './core/auth/admin.guard';
 
 import {
   cambioClaveGuard,
@@ -111,12 +112,20 @@ export const routes: Routes = [
         .then(m => m.Torneos)
       },
       {
+        path: 'reportes',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/reportes/reportes')
+            .then(m => m.Reportes)
+      },
+      {
         path: 'empleados',
         canActivate: [turnoGuard],
         loadComponent: ()=>
           import('./features/empleados/empleados')
         .then(m => m.Empleados)
       },
+      
     ]
   },
 
