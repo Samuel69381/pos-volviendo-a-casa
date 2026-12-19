@@ -33,3 +33,34 @@ button,
 input {
   font: inherit;
 }
+
+/* ===== IMPRESIÓN / GUARDAR COMO PDF ===== */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .sidebar,
+  .topbar,
+  .mobile-overlay {
+    display: none !important;
+  }
+
+  .app-shell,
+  .main-area,
+  .content-area {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

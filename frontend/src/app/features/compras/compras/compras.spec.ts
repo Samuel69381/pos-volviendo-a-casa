@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RegistroGastos } from '../../../core/caja/registro-gastos';
 import { LineaCompra, ProductoCompra, RegistroCompras } from '../../../core/catalogo/registro-compras';
 import { Compras } from './compras';
 
@@ -28,7 +29,10 @@ describe('Compras', () => {
 
     await TestBed.configureTestingModule({
       imports: [Compras],
-      providers: [{ provide: RegistroCompras, useValue: apiFalsa }]
+      providers: [{ provide: RegistroCompras, useValue: apiFalsa },
+        // Las compras pagadas con la caja también se anotan como gasto
+        { provide: RegistroGastos, useValue: { registrar: async () => {} } }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Compras);

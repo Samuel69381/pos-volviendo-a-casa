@@ -1,0 +1,923 @@
+<section class="reportes-page">
+
+  <!-- Encabezado -->
+  <header class="page-header">
+
+    <div>
+
+      <span class="breadcrumb">
+        Administración / Reportes
+      </span>
+
+      <h1>Reportes</h1>
+
+      <p>
+        Qué pasó con el negocio, explicado en palabras
+        y respaldado con los números.
+      </p>
+
+    </div>
+
+    <button
+      class="btn-primary no-imprimir"
+      [disabled]="!reporte() || cargando()"
+      (click)="imprimir()">
+      Descargar PDF
+    </button>
+
+  </header>
+
+  <!-- Solo se ve al imprimir -->
+  <div class="solo-impresion encabezado-impreso">
+    <strong>Cafetería · Volviendo a Casa</strong>
+    <span>
+      {{ informe() ? 'Informe de la jornada' : 'Informe de ventas' }}
+    </span>
+  </div>
+
+  <!-- Filtros -->
+  <section class="card filtros no-imprimir">
+
+    <div class="modo-tabs" role="tablist">
+
+      <button
+        role="tab"
+        class="tab"
+        [class.active]="modo === 'jornada'"
+        [attr.aria-selected]="modo === 'jornada'"
+        (click)="elegirModo('jornada')">
+        Por jornada
+      </button>
+
+      <button
+        role="tab"
+        class="tab"
+        [class.active]="modo === 'fechas'"
+        [attr.aria-selected]="modo === 'fechas'"
+        (click)="elegirModo('fechas')">
+        Por fechas
+      </button>
+
+    </div>
+
+    @if (modo === 'jornada') {
+
+      <div class="filtro-fila">
+
+        <label for="jornada">
+          Caja (de que se abrió a que se cerró)
+        </label>
+
+        <select
+          id="jornada"
+          [ngModel]="jornadaId"
+          (ngModelChange)="cambiarJornada($event)">
+
+          @for (j of jornadasCerradas; track j.id) {
+
+            <option [value]="j.id">
+              {{ j.abiertaEn | date:'dd/MM/yyyy h:mm a' }}
+              –
+              {{ j.cerradaEn | date:'dd/MM/yyyy h:mm a' }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    } @else {
+
+      <div class="rangos">
+
+        <button class="chip" [class.active]="rango === 'hoy'" (click)="elegirRango('hoy')">Hoy</button>
+        <button class="chip" [class.active]="rango === 'ayer'" (click)="elegirRango('ayer')">Ayer</button>
+        <button class="chip" [class.active]="rango === '7dias'" (click)="elegirRango('7dias')">Últimos 7 días</button>
+        <button class="chip" [class.active]="rango === 'mes'" (click)="elegirRango('mes')">Este mes</button>
+        <button class="chip" [class.active]="rango === 'personalizado'" (click)="elegirRango('personalizado')">Personalizado</button>
+
+      </div>
+
+      @if (rango === 'personalizado') {
+
+        <div class="fechas">
+
+          <div class="filtro-fila">
+            <label for="desde">Desde</label>
+            <input id="desde" type="date" [(ngModel)]="desde">
+          </div>
+
+          <div class="filtro-fila">
+            <label for="hasta">Hasta</label>
+            <input id="hasta" type="date" [(ngModel)]="hasta">
+          </div>
+
+          <button
+            class="btn-primary"
+            [disabled]="!fechasValidas || cargando()"
+            (click)="verPersonalizado()">
+            Ver reporte
+          </button>
+
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+  @if (error()) {
+
+    <div class="error-message" role="alert">
+      {{ error() }}
+    </div>
+
+  }
+
+  @if (cargando() && !reporte()) {
+
+    <div class="estado-vacio">Calculando el reporte...</div>
+
+  }
+
+  @if (reporte(); as r) {
+
+    <div class="contenido" [class.recargando]="cargando()">
+
+      <!-- Periodo -->
+      <p class="periodo">
+
+        @if (r.jornada; as j) {
+
+          Jornada abierta el
+          <strong>{{ j.abiertaEn | date:'dd/MM/yyyy h:mm a' }}</strong>
+          por {{ j.abiertaPor }}
+          @if (j.cerradaEn) {
+            y cerrada el <strong>{{ j.cerradaEn | date:'dd/MM/yyyy h:mm a' }}</strong>.
+          } @else {
+            (sigue abierta).
+          }
+
+        } @else {
+
+          Del <strong>{{ r.desde | date:'dd/MM/yyyy' }}</strong>
+          al <strong>{{ r.hasta | date:'dd/MM/yyyy' }}</strong>.
+
+        }
+
+      </p>
+
+      <!-- Resumen en palabras -->
+      <section class="card conclusiones">
+
+        <h2>Lo que tienes que saber</h2>
+
+        <ul>
+
+          @for (c of conclusiones; track $index) {
+
+            <li [class]="'c-' + c.nivel">
+              <span class="punto"></span>
+              <span>{{ c.texto }}</span>
+            </li>
+
+          }
+
+        </ul>
+
+      </section>
+
+      <!-- Números principales -->
+      <div class="stats-grid">
+
+        <article class="stat-card">
+          <span>Ventas</span>
+          <strong>{{ moneda(r.ventas) }}</strong>
+          <small>
+            {{ r.numeroVentas }} ventas · ticket promedio {{ moneda(ticketPromedio) }}
+          </small>
+        </article>
+
+        <article class="stat-card">
+          <span>Costo de la mercancía</span>
+          <strong>{{ moneda(r.costo) }}</strong>
+          <small>Lo que costó lo que vendiste</small>
+        </article>
+
+        <article class="stat-card">
+          <span>Gastos</span>
+          <strong>{{ moneda(r.gastos) }}</strong>
+          <small>Sin contar compras de mercancía</small>
+        </article>
+
+        <article class="stat-card destacada">
+          <span>Utilidad neta</span>
+          <strong [class.text-green]="r.utilidadNeta >= 0" [class.text-red]="r.utilidadNeta < 0">
+            {{ moneda(r.utilidadNeta) }}
+          </strong>
+          <small>{{ porcentaje(r.utilidadNeta, r.ventas) }} de las ventas</small>
+        </article>
+
+      </div>
+
+      <!-- Productos -->
+      @if (r.productos.length > 0) {
+
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Productos vendidos</h2>
+            <p>Cuánto dejó cada uno, de más a menos ventas.</p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="num">Unidades</th>
+                  <th class="num">Vendido</th>
+                  <th class="num">Costo</th>
+                  <th class="num">Utilidad</th>
+                  <th class="num">Margen</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (p of r.productos; track p.nombre) {
+
+                  <tr>
+                    <td data-label="Producto"><strong>{{ p.nombre }}</strong></td>
+                    <td data-label="Unidades" class="num">{{ p.cantidad }}</td>
+                    <td data-label="Vendido" class="num">{{ moneda(p.ingresos) }}</td>
+                    <td data-label="Costo" class="num">{{ moneda(p.costo) }}</td>
+                    <td data-label="Utilidad" class="num" [class.text-red]="p.utilidad < 0">
+                      {{ moneda(p.utilidad) }}
+                    </td>
+                    <td data-label="Margen" class="num">{{ porcentaje(p.utilidad, p.ingresos) }}</td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Cuándo se vende -->
+      <div class="dos-columnas">
+
+        @if (r.porDia.length > 1) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Ventas por día</h2>
+              <p>Cada barra es lo vendido ese día.</p>
+            </div>
+
+            <ul class="barras">
+
+              @for (d of r.porDia; track d.fecha) {
+
+                <li>
+                  <span class="etiqueta">{{ d.fecha | date:'dd/MM/yyyy' }}</span>
+                  <span class="barra"><span [style.width.%]="ancho(d.ventas, maximoDia(r))"></span></span>
+                  <span class="valor">{{ moneda(d.ventas) }}</span>
+                </li>
+
+              }
+
+            </ul>
+
+          </section>
+
+        }
+
+        @if (r.porHora.length > 0) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Ventas por hora</h2>
+              <p>A qué horas se vende más.</p>
+            </div>
+
+            <ul class="barras">
+
+              @for (h of r.porHora; track h.hora) {
+
+                <li>
+                  <span class="etiqueta">{{ horaTexto(h.hora) }}</span>
+                  <span class="barra"><span [style.width.%]="ancho(h.ventas, maximoHora(r))"></span></span>
+                  <span class="valor">{{ moneda(h.ventas) }}</span>
+                </li>
+
+              }
+
+            </ul>
+
+          </section>
+
+        }
+
+      </div>
+
+      <!-- Cierres de caja (por fechas) -->
+      @if (!informe() && r.cajas.length > 0) {
+
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Cierres de caja</h2>
+            <p>Efectivo que debía haber contra el que se contó.</p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <thead>
+                <tr>
+                  <th>Caja</th>
+                  <th>Abierta por</th>
+                  <th class="num">Esperado</th>
+                  <th class="num">Contado</th>
+                  <th class="num">Diferencia</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (c of r.cajas; track c.id) {
+
+                  <tr>
+                    <td data-label="Caja">
+                      {{ c.abiertaEn | date:'dd/MM h:mm a' }} – {{ c.cerradaEn | date:'dd/MM h:mm a' }}
+                    </td>
+                    <td data-label="Abierta por">{{ c.abiertaPor }}</td>
+                    <td data-label="Esperado" class="num">{{ moneda(c.esperado) }}</td>
+                    <td data-label="Contado" class="num">{{ moneda(c.contado) }}</td>
+                    <td data-label="Diferencia" class="num"
+                        [class.text-red]="c.diferencia < 0"
+                        [class.text-green]="c.diferencia === 0">
+                      {{ c.diferencia === 0 ? 'Cuadró' : moneda(c.diferencia) }}
+                    </td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Inventario y cuentas -->
+      <div class="dos-columnas">
+
+        @if (!informe() && r.inventarioDiferencias.length > 0) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Diferencias de inventario</h2>
+              <p>Lo contado contra lo que debía haber, valorado al costo.</p>
+            </div>
+
+            <div class="table-container">
+
+              <table class="tabla">
+
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th class="num">Unidades</th>
+                    <th class="num">Valor</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (d of r.inventarioDiferencias; track d.nombre) {
+
+                    <tr>
+                      <td data-label="Producto"><strong>{{ d.nombre }}</strong></td>
+                      <td data-label="Unidades" class="num" [class.text-red]="d.diferencia < 0">
+                        {{ d.diferencia > 0 ? '+' : '' }}{{ d.diferencia }}
+                      </td>
+                      <td data-label="Valor" class="num" [class.text-red]="d.valor < 0">
+                        {{ moneda(d.valor) }}
+                      </td>
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+
+        }
+
+        @if (r.cuentas.length > 0) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Equipos y clientes con cuenta</h2>
+              <p>Quién más consumió y cuánto debe todavía.</p>
+            </div>
+
+            <div class="table-container">
+
+              <table class="tabla">
+
+                <thead>
+                  <tr>
+                    <th>Cuenta</th>
+                    <th class="num">Consumo</th>
+                    <th class="num">Debe</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (c of r.cuentas; track c.nombre) {
+
+                    <tr>
+                      <td data-label="Cuenta">
+                        <strong>{{ c.nombre }}</strong>
+                        @if (c.esEquipo) {
+                          <small class="etiqueta-equipo">Equipo</small>
+                        }
+                      </td>
+                      <td data-label="Consumo" class="num">{{ moneda(c.consumo) }}</td>
+                      <td data-label="Debe" class="num" [class.text-red]="c.saldo > 0">
+                        {{ c.saldo > 0 ? moneda(c.saldo) : 'Al día' }}
+                      </td>
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+
+        }
+
+      </div>
+
+      <!-- Cobrado (por fechas) -->
+      @if (!informe()) {
+      <section class="card">
+
+        <div class="section-header">
+          <h2>Lo que entró</h2>
+          <p>Pagos recibidos en el periodo, por medio de pago.</p>
+        </div>
+
+        <div class="medios">
+
+          @for (m of r.cobradoPorMedio; track m.medio) {
+
+            <div class="medio">
+              <span>{{ m.medio }}</span>
+              <strong>{{ moneda(m.total) }}</strong>
+            </div>
+
+          }
+
+          <div class="medio total">
+            <span>Total cobrado</span>
+            <strong>{{ moneda(totalCobrado) }}</strong>
+          </div>
+
+          <div class="medio pendiente">
+            <span>Por cobrar ahora ({{ r.porCobrar.cuentas }} cuentas)</span>
+            <strong>{{ moneda(r.porCobrar.saldo) }}</strong>
+          </div>
+
+        </div>
+
+      </section>
+      }
+
+      <!-- Informe completo de la jornada -->
+      @if (informe(); as i) {
+
+        <!-- Ventas por forma de pago -->
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Ventas y cobros</h2>
+            <p>Lo vendido en la jornada y cómo se pagó.</p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <thead>
+                <tr>
+                  <th>Forma de pago</th>
+                  <th class="num">Ventas de contado</th>
+                  <th class="num">Abonos a cuentas</th>
+                  <th class="num">Total cobrado</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (p of i.pagos; track p.medio) {
+
+                  <tr>
+                    <td data-label="Forma de pago"><strong>{{ p.medio }}</strong></td>
+                    <td data-label="Ventas de contado" class="num">{{ moneda(p.ventas) }}</td>
+                    <td data-label="Abonos a cuentas" class="num">{{ moneda(p.abonos) }}</td>
+                    <td data-label="Total cobrado" class="num">{{ moneda(p.ventas + p.abonos) }}</td>
+                  </tr>
+
+                }
+
+                <tr class="fila-total">
+                  <td data-label="Forma de pago">Vendido a cuenta (fiado)</td>
+                  <td data-label="Ventas de contado" class="num" colspan="3">{{ moneda(i.ventas.aCuenta) }}</td>
+                </tr>
+
+                <tr class="fila-total">
+                  <td data-label="Forma de pago">Total vendido</td>
+                  <td data-label="Ventas de contado" class="num" colspan="3">{{ moneda(i.ventas.contado + i.ventas.aCuenta) }}</td>
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <p class="nota">
+            {{ i.ventas.numero }} ventas registradas.
+            Las transferencias aparecen como registradas por el cajero al cobrar:
+            el sistema no las compara contra el banco
+            ({{ moneda(transferenciasRegistradas) }} en total).
+          </p>
+
+        </section>
+
+        <!-- Inventario por producto -->
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Inventario por producto</h2>
+            <p>
+              Lo que había, lo que entró, lo que salió y lo que se contó al cierre.
+              @if (productosSinMovimiento > 0) {
+                ({{ productosSinMovimiento }} productos sin movimiento no se muestran.)
+              }
+            </p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="num">Inicial</th>
+                  <th class="num">Nuevo</th>
+                  <th class="num">Vendido contado</th>
+                  <th class="num">Fiado</th>
+                  <th class="num">Debe quedar</th>
+                  <th class="num">Conteo</th>
+                  <th class="num">Diferencia</th>
+                  <th class="num">Valor</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (p of inventarioConMovimiento; track p.nombre) {
+
+                  <tr>
+                    <td data-label="Producto"><strong>{{ p.nombre }}</strong></td>
+                    <td data-label="Inicial" class="num">{{ p.inicial }}</td>
+                    <td data-label="Nuevo" class="num">{{ p.nuevo }}</td>
+                    <td data-label="Vendido contado" class="num">{{ p.vendidoContado }}</td>
+                    <td data-label="Fiado" class="num">{{ p.fiado }}</td>
+                    <td data-label="Debe quedar" class="num">{{ p.debeQuedar }}</td>
+                    <td data-label="Conteo" class="num">{{ p.conteo ?? 'Sin contar' }}</td>
+                    <td data-label="Diferencia" class="num"
+                        [class.text-red]="(p.diferencia ?? 0) !== 0"
+                        [class.text-green]="p.diferencia === 0">
+                      @if (p.diferencia === null) {
+                        —
+                      } @else if (p.diferencia === 0) {
+                        Cuadra
+                      } @else if (p.diferencia < 0) {
+                        Faltan {{ -p.diferencia }}
+                      } @else {
+                        Sobran {{ p.diferencia }}
+                      }
+                    </td>
+                    <td data-label="Valor" class="num" [class.text-red]="p.valorDiferencia < 0">
+                      {{ p.valorDiferencia === 0 ? '—' : moneda(p.valorDiferencia) }}
+                    </td>
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+                    <td colspan="9">Ningún producto tuvo movimiento en esta jornada.</td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <p class="nota">
+            El valor de la diferencia está calculado al costo del producto.
+          </p>
+
+        </section>
+
+        <!-- Mercancía recibida -->
+        @if (i.recibida.length > 0) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Mercancía recibida</h2>
+              <p>{{ unidadesRecibidas }} unidades por {{ moneda(totalRecibido) }} a costo.</p>
+            </div>
+
+            <div class="table-container">
+
+              <table class="tabla">
+
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Producto</th>
+                    <th class="num">Unidades</th>
+                    <th>Proveedor / referencia</th>
+                    <th class="num">Costo</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (m of i.recibida; track $index) {
+
+                    <tr>
+                      <td data-label="Hora">{{ m.hora | date:'h:mm a' }}</td>
+                      <td data-label="Producto"><strong>{{ m.producto }}</strong></td>
+                      <td data-label="Unidades" class="num">{{ m.unidades }}</td>
+                      <td data-label="Proveedor">
+                        {{ m.proveedor || 'Sin proveedor' }}@if (m.nota) { · {{ m.nota }} }
+                      </td>
+                      <td data-label="Costo" class="num">{{ moneda(m.costo) }}</td>
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+
+        }
+
+        <!-- Gastos -->
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Gastos</h2>
+            <p>{{ moneda(totalGastosInforme) }} en total, incluidas las compras de mercancía pagadas desde la caja.</p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Concepto</th>
+                  <th>Detalle</th>
+                  <th>Salió de</th>
+                  <th class="num">Valor</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (g of i.gastos; track $index) {
+
+                  <tr>
+                    <td data-label="Hora">{{ g.hora | date:'h:mm a' }}</td>
+                    <td data-label="Concepto"><strong>{{ g.categoria }}</strong></td>
+                    <td data-label="Detalle">{{ g.descripcion || '—' }}</td>
+                    <td data-label="Salió de">{{ g.metodoPago }} · {{ g.origen }}</td>
+                    <td data-label="Valor" class="num">{{ moneda(g.monto) }}</td>
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+                    <td colspan="5">No se registraron gastos en esta jornada.</td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </section>
+
+        <!-- Cierre de efectivo -->
+        <section class="card">
+
+          <div class="section-header">
+            <h2>Cierre de efectivo</h2>
+            <p>Cuánta plata en efectivo debía haber en la caja y cuánta se contó.</p>
+          </div>
+
+          <div class="table-container">
+
+            <table class="tabla">
+
+              <tbody>
+
+                <tr>
+                  <td>Base inicial</td>
+                  <td class="num">{{ moneda(i.efectivo.base) }}</td>
+                </tr>
+
+                <tr>
+                  <td>+ Ventas en efectivo</td>
+                  <td class="num">{{ moneda(i.efectivo.ventas) }}</td>
+                </tr>
+
+                <tr>
+                  <td>+ Abonos de cuentas en efectivo</td>
+                  <td class="num">{{ moneda(i.efectivo.abonos) }}</td>
+                </tr>
+
+                <tr>
+                  <td>− Gastos pagados desde la caja</td>
+                  <td class="num">{{ moneda(-i.efectivo.gastos) }}</td>
+                </tr>
+
+                <tr class="fila-total">
+                  <td>= Efectivo que debía haber</td>
+                  <td class="num">{{ moneda(i.efectivo.esperado) }}</td>
+                </tr>
+
+                @if (i.efectivo.contado !== null) {
+
+                  <tr>
+                    <td>Efectivo contado</td>
+                    <td class="num">{{ moneda(i.efectivo.contado) }}</td>
+                  </tr>
+
+                  <tr class="fila-total">
+                    <td>Resultado</td>
+                    <td class="num"
+                        [class.text-red]="(i.efectivo.diferencia ?? 0) !== 0"
+                        [class.text-green]="i.efectivo.diferencia === 0">
+                      @if (i.efectivo.diferencia === 0) {
+                        Cuadra
+                      } @else if ((i.efectivo.diferencia ?? 0) < 0) {
+                        Faltan {{ moneda(-(i.efectivo.diferencia ?? 0)) }}
+                      } @else {
+                        Sobran {{ moneda(i.efectivo.diferencia ?? 0) }}
+                      }
+                    </td>
+                  </tr>
+
+                } @else {
+
+                  <tr>
+                    <td colspan="2">La caja todavía no se ha cerrado.</td>
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </section>
+
+        <!-- Cuentas pendientes -->
+        @if (i.fiados.length > 0) {
+
+          <section class="card">
+
+            <div class="section-header">
+              <h2>Cuentas por cobrar</h2>
+              <p>
+                {{ i.fiados.length }} cuentas con saldo pendiente, por {{ moneda(totalFiados) }} en total.
+              </p>
+            </div>
+
+            <div class="table-container">
+
+              <table class="tabla">
+
+                <thead>
+                  <tr>
+                    <th>Cuenta</th>
+                    <th>Celular</th>
+                    <th class="num">Consumo</th>
+                    <th class="num">Abonado</th>
+                    <th class="num">Debe</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (f of i.fiados; track $index) {
+
+                    <tr>
+                      <td data-label="Cuenta"><strong>{{ f.nombre }}</strong></td>
+                      <td data-label="Celular">{{ f.celular }}</td>
+                      <td data-label="Consumo" class="num">{{ moneda(f.total) }}</td>
+                      <td data-label="Abonado" class="num">{{ moneda(f.pagado) }}</td>
+                      <td data-label="Debe" class="num text-red">{{ moneda(f.debe) }}</td>
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+
+        }
+
+      }
+
+      <!-- Cómo se calcula -->
+      <details class="explicacion">
+
+        <summary>¿Cómo se calcula la utilidad?</summary>
+
+        <p>
+          <strong>Utilidad neta = ventas − costo de la mercancía vendida − gastos.</strong>
+          El costo es el que tenía cada producto cuando se vendió. Las compras de
+          mercancía no se restan como gasto, porque ya se reflejan en el costo
+          cuando el producto se vende; si no, se descontarían dos veces.
+        </p>
+
+        <p>
+          La utilidad no es lo mismo que el efectivo en caja: parte de lo vendido
+          puede estar en cuentas sin pagar o haberse cobrado por Nequi o Bancolombia.
+          Por eso hay un bloque aparte con lo que realmente entró.
+        </p>
+
+      </details>
+
+    </div>
+
+  }
+
+</section>

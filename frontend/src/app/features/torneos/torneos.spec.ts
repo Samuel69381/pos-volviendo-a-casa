@@ -183,6 +183,7 @@ describe('Torneos', () => {
     component.abrirModalEquipo();
     component.nuevoEquipo.nombre = 'Nuevo FC';
     component.nuevoEquipo.responsable = 'Pedro';
+    component.nuevoEquipo.celular = '3001234567';
 
     await component.inscribirEquipo();
 
