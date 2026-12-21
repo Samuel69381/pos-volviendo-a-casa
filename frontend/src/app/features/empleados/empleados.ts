@@ -23,6 +23,7 @@ export class Empleados implements OnInit {
   ];
 
   rolesAsignables: Rol[] = [
+    'Administrador',
     'Cajero',
     'Mesero'
   ];
